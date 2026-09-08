@@ -65,7 +65,7 @@ The repository contains the serialized model together with the original training
 │   ├── bio_math.py         # signal processing and feature extraction
 │   ├── clinical_metrics.py # derived display metrics
 │   ├── create_features.py  # live-data feature-vector construction
-│   └── pedictor_din.py     # Phyphox acquisition and model inference
+│   └── predictor.py        # Phyphox acquisition and model inference
 ├── static/
 ├── templates/
 ├── requirements.txt
