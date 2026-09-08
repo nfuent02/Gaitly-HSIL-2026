@@ -1,127 +1,135 @@
-# CIPN Gait Analyzer
+# Gaitly — CIPN Gait Analysis Prototype
 
-**This project was built during the Harvard University HSIL Hackathon 2026 in Madrid.**
+**Hackathon prototype developed during the Harvard University HSIL Hackathon 2026 in Madrid.**
 
-Web application for live smartphone-based gait acquisition and AI-assisted analysis of chemotherapy-induced peripheral neuropathy (CIPN) risk.
+Gaitly is a Flask web application that acquires gait data from a smartphone running **Phyphox**, extracts signal-derived features, applies a machine-learning classifier, and stores the resulting test summaries in a local SQLite database.
 
-The system connects to a mobile device running Phyphox, collects IMU data in real time, extracts biomechanical and clinical features, runs an ML model, and stores the final test results in a SQLite database.
+> **Scope:** this repository is a hackathon/research prototype. Its model outputs and derived metrics are not clinically validated and the application is not a medical device.
 
-## Overview
+## System overview
 
-This project provides:
-
-- Live gait acquisition from a smartphone through **Phyphox**
-- Real-time signal preview during the test
-- Automatic feature extraction from accelerometer and gyroscope data
-- AI-based CIPN risk estimation
-- Clinical-style dashboard with test history and derived metrics
-- SQLite-based persistence for users and test results
-
-The machine learning components were developed using publicly available clinical gait data from the following dataset:
-[A Dataset of Clinical Gait Signals with Wearable Sensors from Healthy, Neurological and Orthopedic Cohorts](https://springernature.figshare.com/articles/dataset/A_Dataset_of_Clinical_Gait_Signals_with_Wearable_Sensors_from_Healthy_Neurological_and_Orthopedic_Cohorts/28806086?file=53704514)
-
----
-
-## Main Features
-
-- **Live sensor integration**
-  - Connects to a Phyphox device through a user-provided URL
-  - Reads accelerometer and gyroscope buffers in real time
-
-- **Guided walking test**
-  - Fixed-duration acquisition workflow
-  - Live countdown and signal preview during measurement
-
-- **Feature extraction pipeline**
-  - Signal preprocessing
-  - Gait-related feature generation
-  - Biomechanical and clinical metric derivation
-
-- **ML inference**
-  - Loads a trained model from `model/cipn_final_model.pkl`
-  - Computes a final CIPN probability score
-
-- **Clinical dashboard**
-  - Displays latest risk score
-  - Shows derived metrics and historical test results
-
-- **Persistence**
-  - Stores all completed tests in `app.db`
-
----
-
-## Tech Stack
-
-- **Backend:** Flask
-- **Frontend:** Jinja templates + HTML/CSS + Chart.js
-- **Database:** SQLite
-- **ML / Data:** NumPy, Pandas, SciPy, Joblib
-- **Device acquisition:** Phyphox HTTP API
-
----
-
-## Project Structure
 ```text
-.
-├── app.py
-├── init_db.py
-├── requirements.txt
-├── LICENSE
-├── app.db                     # generated locally, not intended for Git tracking
-├── model/
-│   └── cipn_final_model.pkl
-├── src/
-│   ├── bio_math.py
-│   ├── clinical_metrics.py
-│   ├── create_features.py
-│   └── pedictor_din.py
-├── static/
-│   └── style.css
-└── templates/
-    ├── index.html
-    ├── landing.html
-    ├── layout.html
-    ├── statistics.html
-    ├── test.html
-    └── video_pitch.webm
+Smartphone IMU (Phyphox)
+        ↓
+Phyphox HTTP API
+        ↓
+Accelerometer + gyroscope buffers
+        ↓
+Signal preprocessing and feature extraction
+        ↓
+ML classifier
+        ↓
+Derived display metrics
+        ↓
+Flask dashboard + SQLite history
 ```
 
+The application supports:
+
+- live accelerometer and gyroscope acquisition through the **Phyphox HTTP API**;
+- a guided walking-test workflow with a live signal preview;
+- signal preprocessing and feature extraction;
+- inference with the trained model stored in `model/cipn_final_model.pkl`;
+- a dashboard for the latest model score, derived metrics, and previous tests;
+- local persistence with SQLite.
+
+## Machine-learning component
+
+The hackathon model was built from the **CIPN and healthy cohorts** in the publicly available dataset:
+
+[A Dataset of Clinical Gait Signals with Wearable Sensors from Healthy, Neurological and Orthopedic Cohorts](https://springernature.figshare.com/articles/dataset/A_Dataset_of_Clinical_Gait_Signals_with_Wearable_Sensors_from_Healthy_Neurological_and_Orthopedic_Cohorts/28806086?file=53704514)
+
+The repository contains the serialized model together with the original training artefacts in `model/`. The live application processes smartphone IMU data in `src/` and constructs the feature vector used for inference.
+
+## Tech stack
+
+- **Backend:** Flask
+- **Frontend:** Jinja templates, HTML/CSS, Chart.js
+- **Database:** SQLite
+- **ML / data:** NumPy, Pandas, SciPy, scikit-learn, XGBoost, Joblib
+- **Device acquisition:** Phyphox HTTP API
+
+## Repository structure
+
+```text
+.
+├── app.py                  # Flask routes, authentication and persistence
+├── init_db.py              # local SQLite schema initialization
+├── model/
+│   ├── cipn_final_model.pkl
+│   ├── data_loader.py
+│   ├── pipeline.py
+│   ├── train_model.py
+│   └── features_master.csv
+├── src/
+│   ├── bio_math.py         # signal processing and feature extraction
+│   ├── clinical_metrics.py # derived display metrics
+│   ├── create_features.py  # live-data feature-vector construction
+│   └── pedictor_din.py     # Phyphox acquisition and model inference
+├── static/
+├── templates/
+├── requirements.txt
+└── LICENSE
+```
 
 ## Quickstart
 
-This project is a Flask web application for live gait acquisition using a smartphone running **Phyphox**, followed by feature extraction, ML inference, and storage of results in a local SQLite database.
-
-### 1. Setup and run
+### 1. Create an environment and install dependencies
 
 ```bash
-# Clone the repository
-git clone <YOUR_REPOSITORY_URL>
-cd <YOUR_PROJECT_FOLDER>
+git clone https://github.com/nfuent02/Gaitly-HSIL-2026.git
+cd Gaitly-HSIL-2026
 
-# Create a virtual environment (isolates dependencies)
 python -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
+```
 
-# Install dependencies
-pip install -r requirements.txt
+Activate it and install the dependencies. On Windows PowerShell:
 
-# Ensure the trained model exists at:
-model/cipn_final_model.pkl
+```powershell
+.venv\Scripts\Activate.ps1
+py -m pip install -r requirements.txt
+```
 
-# Initialize the database (creates app.db locally)
+On macOS/Linux:
+
+```bash
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+### 2. Initialize and run the application
+
+```bash
 python init_db.py
-
-# Run the web application
 python app.py
 ```
-### Phyphox usage
 
-To stream live IMU data to the application, open the **Phyphox** app on your smartphone and create a new experiment by pressing **"+"** and then **"Create Experiment"**. Add the **Accelerometer** and **Gyroscope** sensors, and set the **refresh rate to 0 Hz**. Then enable **Remote Access** in Phyphox. Once remote access is enabled, the app will provide a URL that must be used in this project as the device connection URL. **Note:** A modern phone with giroscope sensors is needed.
+On Windows, `py init_db.py` and `py app.py` can be used instead.
+
+The landing page and account flow can be explored without a phone connection. Running a live gait test requires Phyphox.
+
+### 3. Connect Phyphox
+
+On the smartphone:
+
+1. Open **Phyphox** and create an experiment.
+2. Add the **Accelerometer** and **Gyroscope** sensors.
+3. Enable **Remote Access**.
+4. Enter the URL shown by Phyphox in the Gaitly test page.
+
+The computer and smartphone must be able to reach each other over the network.
 
 ## Contributors
 
-This project was developed by:
-[**Ángel Valencia**](https://github.com/angelvalen),
-[**Manuel Muñoz**](https://github.com/manfan1234),
-[**Noé Fuentes**](https://github.com/nfuent02) &
-[**Cristian Massardo**](https://github.com/cvillanuevamassardo)
+Original HSIL Hackathon team:
+
+- [Noé Fuentes](https://github.com/nfuent02)
+- [Ángel Valencia](https://github.com/angelvalen)
+- [Manuel Muñoz](https://github.com/manfan1234)
+- [Cristian Massardo](https://github.com/cvillanuevamassardo)
+
+**My main contribution in the original hackathon was the machine-learning side of the project.** This repository is my maintained copy of the team project; the original commit history is preserved.
+
+## License
+
+MIT License. See [`LICENSE`](LICENSE).
