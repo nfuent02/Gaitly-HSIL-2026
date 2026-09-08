@@ -1,10 +1,12 @@
 import math
+
 import numpy as np
+
 
 class ClinicalMetricsEngine:
     """
-    Motor matemático avanzado para extracción de métricas clínicas y biomecánicas.
-    Convierte biomarcadores brutos en índices interpretables de 0 a 100.
+    Derived display metrics used by the hackathon prototype.
+    Converts model inputs and history into dashboard-oriented indices.
     """
 
     @staticmethod
@@ -16,7 +18,7 @@ class ClinicalMetricsEngine:
     def calculate_fall_risk(entropy, jerk):
         w_entropy = 1.2
         w_jerk = 1.5
-        bias = 2.5 
+        bias = 2.5
         exponent = (w_entropy * entropy) + (w_jerk * jerk) - bias
         risk_prob = ClinicalMetricsEngine._sigmoid(exponent)
         return round(risk_prob * 100, 1)
@@ -40,8 +42,6 @@ class ClinicalMetricsEngine:
             return 0.0
         return round(float(numerador / denominador), 2)
 
-    # --- NUEVAS MÉTRICAS BIOMECÁNICAS (SaaS PRO) ---
-
     @staticmethod
     def calculate_regularity(entropy):
         """
@@ -49,7 +49,6 @@ class ClinicalMetricsEngine:
         Asume una relación inversamente proporcional con la Entropía Espectral.
         Un sistema con entropía 0 (sin caos) es 100% regular.
         """
-        # Penalización de 25 puntos por cada unidad de Z-score de entropía
         regularidad = 100.0 - (entropy * 25.0)
         return round(max(0.0, min(100.0, regularidad)), 1)
 
@@ -59,7 +58,6 @@ class ClinicalMetricsEngine:
         Índice de Suavidad Mecánica (0-100%).
         Decaimiento exponencial basado en el Jerk para penalizar fuertemente los espasmos.
         """
-        # Usamos e^(-x) para que un Jerk alto desplome la suavidad rápidamente.
         suavidad = 100.0 * math.exp(-0.8 * max(0, jerk))
         return round(suavidad, 1)
 
@@ -69,7 +67,6 @@ class ClinicalMetricsEngine:
         Balance Energético (Eficiencia de Marcha 0-100%).
         La energía Wavelet de alta frecuencia representa el "ruido" o temblor parasitario.
         """
-        # Asumimos que más de 5.0 en wavelets es 0% eficiencia (todo es temblor)
         ruido_pct = (wavelets / 5.0) * 100.0
         eficiencia = 100.0 - ruido_pct
         return round(max(0.0, min(100.0, eficiencia)), 1)
@@ -80,7 +77,6 @@ class ClinicalMetricsEngine:
         Indicador de Fatiga Acumulada (0-100%).
         Proyecta la pendiente de degradación hacia un índice de cansancio físico.
         """
-        # Una pendiente de +4.0 (deterioro rápido) satura la fatiga al 100%
         fatiga = (tendencia_m / 4.0) * 100.0
         return round(max(0.0, min(100.0, fatiga)), 1)
 
@@ -89,17 +85,14 @@ class ClinicalMetricsEngine:
         if historial_paciente is None:
             historial_paciente = []
 
-        # 1. Extracción de variables
         entropy = features_dict.get('spectral_entropy', 0)
         jerk = features_dict.get('acc_jerk_rms', 0)
         wavelets = features_dict.get('wv_tremor_energy', 0)
 
-        # 2. Cálculos Base
         fall_risk = cls.calculate_fall_risk(entropy, jerk)
         historial_actualizado = historial_paciente + [prob_modelo * 100]
         tendencia_m = cls.calculate_degradation_trend(historial_actualizado)
-        
-        # 3. Cálculos Biomecánicos Avanzados
+
         idx_regularidad = cls.calculate_regularity(entropy)
         idx_suavidad = cls.calculate_smoothness(jerk)
         idx_eficiencia = cls.calculate_energy_efficiency(wavelets)
@@ -109,9 +102,8 @@ class ClinicalMetricsEngine:
         if tendencia_m > 3.0:
             estado_tendencia = "Warning: Fast Deterioration"
         elif tendencia_m < -1.0:
-            estado_tendencia = "Improvemet / Positive Response"
+            estado_tendencia = "Improvement / Positive Response"
 
-        # 4. JSON Maestro para el Frontend
         return {
             "seguridad": {
                 "riesgo_caida_pct": fall_risk,
