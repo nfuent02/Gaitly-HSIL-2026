@@ -1,10 +1,8 @@
-import os
 from pathlib import Path
+
 import numpy as np
 import pandas as pd
-from pathlib import Path
-import zipfile
-import shutil
+
 from src.bio_math import extract_features
 
 # =========================
@@ -19,7 +17,6 @@ STEP = 1500
 DEFAULT_AGE = 60
 DEFAULT_GENDER = 0  # 0=F, 1=M
 
-PATH_TO_ZIP = r"C:\Users\Manolo\Desktop\codigo\codigo\HACKATHON 2026-04-11 03-23-07"  # TODO: Cambiar a la ruta real de la carpeta del hackathon
 
 def segment_signal(signal, window_size=WINDOW_SIZE, step=STEP):
     windows = []
@@ -27,51 +24,6 @@ def segment_signal(signal, window_size=WINDOW_SIZE, step=STEP):
         windows.append(signal[i:i + window_size])
     return windows
 
-
-
-def unzip_hackathon_data(zip_path, extract_dir=None, overwrite=True):
-    """
-    Descomprime un ZIP y devuelve la ruta de la carpeta donde quedó extraído.
-
-    Parámetros
-    ----------
-    zip_path : str o Path
-        Ruta al archivo .zip
-    extract_dir : str o Path o None
-        Carpeta destino. Si es None, extrae junto al zip en una carpeta con su mismo nombre.
-    overwrite : bool
-        Si True y la carpeta destino existe, la borra antes de extraer.
-
-    Devuelve
-    --------
-    Path
-        Ruta de la carpeta donde se extrajo el contenido.
-    """
-    zip_path = Path(zip_path)
-
-    if not zip_path.exists():
-        raise FileNotFoundError(f"No existe el ZIP: {zip_path}")
-
-    if zip_path.suffix.lower() != ".zip":
-        raise ValueError(f"El archivo no es un .zip: {zip_path}")
-
-    if extract_dir is None:
-        extract_dir = zip_path.with_suffix("")
-    else:
-        extract_dir = Path(extract_dir)
-
-    if extract_dir.exists():
-        if overwrite:
-            shutil.rmtree(extract_dir)
-        else:
-            raise FileExistsError(f"La carpeta destino ya existe: {extract_dir}")
-
-    extract_dir.mkdir(parents=True, exist_ok=True)
-
-    with zipfile.ZipFile(zip_path, "r") as zf:
-        zf.extractall(extract_dir)
-
-    return extract_dir
 
 def _normalize_name(name: str) -> str:
     return (
@@ -298,7 +250,3 @@ def generate_features(hackathon_dir, age=DEFAULT_AGE, gender=DEFAULT_GENDER):
     print(f"Features generados y guardados en: {output_csv}")
 
     return df_features
-
-
-if __name__ == "__main__":
-    generate_features()
