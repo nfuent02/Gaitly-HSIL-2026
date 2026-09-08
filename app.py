@@ -1,20 +1,22 @@
 import sqlite3
-from flask import Flask, render_template, request, redirect, session, flash
-from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime
-from src.pedictor_din import run_test
-from flask import jsonify
-from src.pedictor_din import (
+
+from flask import Flask, flash, jsonify, redirect, render_template, request, session
+from werkzeug.security import check_password_hash, generate_password_hash
+
+from src.predictor import (
     clear_measurement,
-    start_measurement,
-    get_live_preview,
     finalize_live_test,
+    get_live_preview,
+    run_test,
+    start_measurement,
 )
 
 app = Flask(__name__)
 app.secret_key = "cambia_esto_por_una_clave_secreta"
 
 DB_PATH = "app.db"
+
 
 def get_db_connection():
     conn = sqlite3.connect(DB_PATH)
@@ -66,6 +68,7 @@ def index():
 def landing():
     return render_template("landing.html")
 
+
 @app.route("/register", methods=["GET", "POST"])
 def register():
     if request.method == "POST":
@@ -102,7 +105,7 @@ def register():
         conn.commit()
         conn.close()
 
-        flash("Registration completed. You can now log-in.")
+        flash("Registration completed. You can now log in.")
         return redirect("/landing")
 
     return render_template("landing.html")
@@ -115,7 +118,7 @@ def login():
         password = request.form.get("password", "")
 
         if not username or not password:
-            flash("You must enter both username and password")
+            flash("You must enter both username and password.")
             return render_template("landing.html")
 
         conn = get_db_connection()
@@ -130,7 +133,7 @@ def login():
             return render_template("landing.html")
 
         session["user_id"] = user["id"]
-        flash("Log-in succesful.")
+        flash("Log-in successful.")
         return redirect("/")
 
     return render_template("landing.html")
@@ -139,7 +142,7 @@ def login():
 @app.route("/logout")
 def logout():
     session.clear()
-    flash("You have logged-out.")
+    flash("You have logged out.")
     return redirect("/")
 
 
@@ -155,7 +158,6 @@ def statistics():
         (session["user_id"],)
     ).fetchone()
 
-    
     metrics = conn.execute(
         "SELECT * FROM tests WHERE user_id = ? ORDER BY date DESC",
         (session["user_id"],)
@@ -170,11 +172,7 @@ def test():
     if "user_id" not in session:
         return redirect("/landing")
 
-    # Si el usuario hace clic en el botón de "Run Test" (POST)
     if request.method == "POST":
-        
-        
-        # Obtener resultados
         base_url = request.form.get("phyphox_url", "").strip()
         if not base_url:
             flash("You must provide the Phyphox URL.")
@@ -187,7 +185,6 @@ def test():
         date = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         user_id = session["user_id"]
 
-        # Insertar en DB
         conn = get_db_connection()
         conn.execute("""
             INSERT INTO tests (
@@ -235,7 +232,6 @@ def test():
         flash("Análisis completado con éxito.")
         return redirect("/")
 
-    # Si el usuario solo entra a ver la página (GET)
     conn = get_db_connection()
     user = conn.execute(
         "SELECT id, username, email FROM users WHERE id = ?",
@@ -244,6 +240,7 @@ def test():
     conn.close()
 
     return render_template("test.html", user=user)
+
 
 @app.post("/api/live-start")
 def api_live_start():
@@ -268,6 +265,7 @@ def api_live_start():
         return jsonify({"ok": True, "phyphox_base_url": base_url})
     except Exception as e:
         return jsonify({"ok": False, "error": str(e)}), 500
+
 
 @app.get("/api/live-preview")
 def api_live_preview():
@@ -303,7 +301,7 @@ def api_live_preview():
 @app.post("/api/live-finish")
 def api_live_finish():
     if "user_id" not in session:
-        return jsonify({"ok": False, "error": "User not autenticated"}), 401
+        return jsonify({"ok": False, "error": "User not authenticated"}), 401
 
     try:
         base_url = session.get("phyphox_base_url")
@@ -371,5 +369,7 @@ def api_live_finish():
 
     except Exception as e:
         return jsonify({"ok": False, "error": str(e)}), 500
+
+
 if __name__ == "__main__":
     app.run(debug=True)
